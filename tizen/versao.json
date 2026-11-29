@@ -1,0 +1,78 @@
+{
+    "versao":  "202611281844",
+    "pacoteMinimo":  "1.0.0",
+    "scripts":  [
+                    {
+                        "caminho":  "js/core.js",
+                        "sha256":  "a70f769a535c328ee3b5015bce02a3fbd41887f07c25086b0ed753927282cee2"
+                    },
+                    {
+                        "caminho":  "js/m3u.js",
+                        "sha256":  "eb82d508557e601499c6db520224e71ff286353b7a5d0d06b59da3d736f5b016"
+                    },
+                    {
+                        "caminho":  "js/prefs.js",
+                        "sha256":  "19b77d07e6c56c97888ba2cb3f2722fb4082463833d13c0fc25df28094363cd9"
+                    },
+                    {
+                        "caminho":  "js/catalog.js",
+                        "sha256":  "9c814441d6d5c63b1429927002f9e22b5ecbf4f846bc13e376bf16f8de656d8a"
+                    },
+                    {
+                        "caminho":  "js/discovery.js",
+                        "sha256":  "48efe61fd88668c5250e6b4acde189a8a82af8190e275444aef35b3d22e08ffb"
+                    },
+                    {
+                        "caminho":  "js/subtitles.js",
+                        "sha256":  "e6f9c1ea8dfceeeabc2eb4e8728e5e854efcc3b171d0920593941168c1e0cb2e"
+                    },
+                    {
+                        "caminho":  "js/player.js",
+                        "sha256":  "fe4d8bc5dd1e8cbd890ca9799d94c70e734b97f1a27925a3a9bcf497994623f3"
+                    },
+                    {
+                        "caminho":  "js/lib/mp4box.all.min.js",
+                        "sha256":  "07ccf31d127803dd1cca1208bbfd0983b21f795cb0d2b80687a7ec6bdb391219"
+                    },
+                    {
+                        "caminho":  "js/reserve-player.js",
+                        "sha256":  "e3d756490d1c1733dffea9f13596ed72d40e8631714f555ab8629d94cfb66fab"
+                    },
+                    {
+                        "caminho":  "js/nav.js",
+                        "sha256":  "53435e4ac1d9e4cc4cb43f4cff8fec8e6a973be0ec268356aad5c2059ebf4050"
+                    },
+                    {
+                        "caminho":  "js/ui.js",
+                        "sha256":  "f8429a47a36c154daac2ac1e15b04238f97e0dd72d34aa121a2b3fea8decfe5d"
+                    },
+                    {
+                        "caminho":  "js/ui-login.js",
+                        "sha256":  "39d0e869ade93cae375e2ca9e542651c4275585e37b9959385015b525268a0a9"
+                    },
+                    {
+                        "caminho":  "js/ui-live.js",
+                        "sha256":  "af249c337d935c46256de4023c85b20b47ba998bda5d3ffd7ac44636f45a552f"
+                    },
+                    {
+                        "caminho":  "js/ui-vod.js",
+                        "sha256":  "f7d0ae19c71475650f99bc3a497b9ae15311b611d3de4ff2b8b6d37535f971ef"
+                    },
+                    {
+                        "caminho":  "js/ui-player.js",
+                        "sha256":  "8f66a5da149982897c5281c5f40274b0bd692701b1fe978f560073cc7e5a6f7c"
+                    },
+                    {
+                        "caminho":  "js/ui-settings.js",
+                        "sha256":  "c3bfbc2234295c672429a70b84d06e05b2be34c9fd6f063e584322fdfe270f58"
+                    },
+                    {
+                        "caminho":  "js/app.js",
+                        "sha256":  "6aa4250604ae2d4a2763cea4f90b87e8cf451de49edef5d65153b51e1adfe328"
+                    }
+                ],
+    "estilo":  {
+                   "caminho":  "css/app.css",
+                   "sha256":  "fa31a50843efd1a96be692b33142ce6dff93f75f3859427e822e053497e74c1b"
+               }
+}
