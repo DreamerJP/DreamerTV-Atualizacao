@@ -1,9 +1,14 @@
 {
-  "versao": 44,
-  "nome": "1.6.16",
-  "arquivo": {
-    "caminho": "DreamerTV-v1.6.16.apk",
-    "tamanho": 21528885,
-    "sha256": "9a644b6e376d7430e7a8021046a50204c61ef19a274071b2048dd25eb5310cef"
-  }
+    "versao":  45,
+    "nome":  "1.6.17",
+    "arquivo":  {
+                    "caminho":  "DreamerTV-v1.6.17.apk",
+                    "tamanho":  21577773,
+                    "sha256":  "3ca15238bcf836e02b877722c3f3a9d412332fa340dfb0e16dcab7f5fbb0b795"
+                },
+    "novidades":  [
+                      "Aviso na véspera do vencimento da assinatura",
+                      "Situação da assinatura em Ajustes, em Sua conta",
+                      "Mensagem própria quando a assinatura vence ou é suspensa"
+                  ]
 }
