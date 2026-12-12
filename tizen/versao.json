@@ -1,10 +1,10 @@
 {
-    "versao":  "202611281844",
+    "versao":  "202612121641",
     "pacoteMinimo":  "1.0.0",
     "scripts":  [
                     {
                         "caminho":  "js/core.js",
-                        "sha256":  "a70f769a535c328ee3b5015bce02a3fbd41887f07c25086b0ed753927282cee2"
+                        "sha256":  "0e0da8fae44156de02d88a544db721425d00297bad7cc1705371f1a5d5ac76fa"
                     },
                     {
                         "caminho":  "js/m3u.js",
@@ -12,11 +12,11 @@
                     },
                     {
                         "caminho":  "js/prefs.js",
-                        "sha256":  "19b77d07e6c56c97888ba2cb3f2722fb4082463833d13c0fc25df28094363cd9"
+                        "sha256":  "e6f98c6f9beb10a7465b091138b20cb3ac943a66b75ce49b59a1d35e393bb0ac"
                     },
                     {
                         "caminho":  "js/catalog.js",
-                        "sha256":  "9c814441d6d5c63b1429927002f9e22b5ecbf4f846bc13e376bf16f8de656d8a"
+                        "sha256":  "c3aa282e2d48597897e56cf1f28918a46b9945a714f69023d23a370e29ef4951"
                     },
                     {
                         "caminho":  "js/discovery.js",
@@ -28,7 +28,7 @@
                     },
                     {
                         "caminho":  "js/player.js",
-                        "sha256":  "fe4d8bc5dd1e8cbd890ca9799d94c70e734b97f1a27925a3a9bcf497994623f3"
+                        "sha256":  "3e4422f7873b6a6eb2c0121865f11b176897601cffe42c5eb7361d11d3f32477"
                     },
                     {
                         "caminho":  "js/lib/mp4box.all.min.js",
@@ -36,7 +36,7 @@
                     },
                     {
                         "caminho":  "js/reserve-player.js",
-                        "sha256":  "e3d756490d1c1733dffea9f13596ed72d40e8631714f555ab8629d94cfb66fab"
+                        "sha256":  "7b94c0be6ab697fee93668becd5792a27d8cc41b81d1e6e5c594a7098d8e06ce"
                     },
                     {
                         "caminho":  "js/nav.js",
@@ -48,7 +48,7 @@
                     },
                     {
                         "caminho":  "js/ui-login.js",
-                        "sha256":  "39d0e869ade93cae375e2ca9e542651c4275585e37b9959385015b525268a0a9"
+                        "sha256":  "65b66441aa289e0700cda5ceba9d2fdc985c27059633a2a38a4a55dc749ab19c"
                     },
                     {
                         "caminho":  "js/ui-live.js",
@@ -56,7 +56,7 @@
                     },
                     {
                         "caminho":  "js/ui-vod.js",
-                        "sha256":  "f7d0ae19c71475650f99bc3a497b9ae15311b611d3de4ff2b8b6d37535f971ef"
+                        "sha256":  "1f7840d1a5f89197707ee3b8453596f8300b0d6d6a99f724c50ce9d95339b6f2"
                     },
                     {
                         "caminho":  "js/ui-player.js",
@@ -64,15 +64,20 @@
                     },
                     {
                         "caminho":  "js/ui-settings.js",
-                        "sha256":  "c3bfbc2234295c672429a70b84d06e05b2be34c9fd6f063e584322fdfe270f58"
+                        "sha256":  "6d1e939ace425f76022c85cc98b7cf615f08a8267e60814d5c8b995f63b71e4f"
                     },
                     {
                         "caminho":  "js/app.js",
-                        "sha256":  "6aa4250604ae2d4a2763cea4f90b87e8cf451de49edef5d65153b51e1adfe328"
+                        "sha256":  "8f525aac59c236dc7ff1bc16dabf8c504353056dd46e2c7da98d27907468e3f4"
                     }
                 ],
     "estilo":  {
                    "caminho":  "css/app.css",
-                   "sha256":  "fa31a50843efd1a96be692b33142ce6dff93f75f3859427e822e053497e74c1b"
-               }
+                   "sha256":  "a0c7b356422d9d5b64d2b32a465371ecad74538ab68ff2ba7bc295163978861d"
+               },
+    "novidades":  [
+                      "Aviso na véspera do vencimento da assinatura",
+                      "Situação da assinatura em Ajustes, em Sua conta",
+                      "Mensagem própria quando a assinatura vence ou é suspensa"
+                  ]
 }

@@ -3,9 +3,8 @@
 // Account, settings, favorites, history and resume positions (same rules as the Android app).
 App.prefs = (function () {
   var kv = App.kv;
-  var DEFAULT_SERVER = App.config.defaultServer || '';
   var stored = kv.get('dtv.credentials', null);
-  var session = stored || { username: '', password: '', serverUrl: DEFAULT_SERVER, remember: true };
+  var session = stored || { username: '', password: '', serverUrl: '', remember: true };
   var settings = Object.assign({ bufferProfile: 'ULTRA_STABLE', showClock: false, autoBoot: false, lastChannelId: '', videoReserve: true }, kv.get('dtv.settings', {}));
   var favorites = Object.assign({ CHANNEL: [], MOVIE: [], SERIES: [] }, kv.get('dtv.favorites', {}));
   var favMovies = kv.get('dtv.favMovies', []);
@@ -37,10 +36,9 @@ App.prefs = (function () {
   function origin(u) { return u.protocol + '//' + u.host; }
 
   var api = {
-    DEFAULT_SERVER: DEFAULT_SERVER,
     get username() { return session.username; },
     get password() { return session.password; },
-    get serverUrl() { return session.serverUrl || DEFAULT_SERVER; },
+    get serverUrl() { return session.serverUrl || ''; },
     get rememberMe() { return session.remember !== false; },
     set rememberMe(value) { session.remember = value; persistCredentials(); },
     isLoggedIn: function () { return !!(session.username && session.password); },

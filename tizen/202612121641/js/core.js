@@ -168,6 +168,24 @@ App.toast = (function () {
   };
 })();
 
+App.notice = (function () {
+  var node = null, title = null, detail = null, timer = null;
+  return function (text) {
+    if (!node) {
+      title = App.el('div', { class: 'title' });
+      detail = App.el('div', { class: 'detail' });
+      node = App.el('div', { id: 'notice', role: 'status' }, [title, detail]);
+      App.$('#stage').appendChild(node);
+    }
+    title.textContent = text.title;
+    detail.textContent = text.detail;
+    void node.offsetWidth;
+    node.classList.add('visible');
+    clearTimeout(timer);
+    timer = setTimeout(function () { node.classList.remove('visible'); }, 10000);
+  };
+})();
+
 /** Runs async tasks with a concurrency limit. */
 App.pool = function (items, limit, worker) {
   var index = 0;

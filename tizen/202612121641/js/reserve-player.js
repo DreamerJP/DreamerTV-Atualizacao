@@ -19,6 +19,7 @@ App.reservePlayer = (function () {
 
   function call(name) {
     var args = Array.prototype.slice.call(arguments, 1);
+    if (name === 'error') { App.subscription.refreshSoon(); args[0] = App.subscription.blockedMessage() || args[0]; }
     if (handlers[name]) { try { handlers[name].apply(null, args); } catch (e) {} }
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }

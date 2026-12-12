@@ -6,6 +6,7 @@ App.settingsView = (function () {
   var root = App.$('#view-settings');
   var built = false, section = 'content';
   var nav = {}, panels = {}, titleText, descText, refreshBtn, bufferBtns = {}, bufferDesc, clockBtn, reserveBtn, autoBtn, storageText, clearBtn, accountText, versionText, layoutText, layoutBtn;
+  var subscriptionBox, subscriptionTitle, subscriptionDetail;
   var info = {
     content: ['Lista de conteúdo', 'Mantenha seu catálogo atualizado.'],
     playback: ['Reprodução', 'Escolha como o aplicativo prepara os vídeos.'],
@@ -66,13 +67,17 @@ App.settingsView = (function () {
     autoBtn = ui.button('', function () { prefs.setSetting('autoBoot', !prefs.settings.autoBoot); update(); }, 'toggle');
     versionText = el('p');
     accountText = el('p');
+    subscriptionTitle = el('div', { class: 'title' });
+    subscriptionDetail = el('div', { class: 'detail' });
+    subscriptionBox = el('div', { class: 'subscription' }, [subscriptionTitle, subscriptionDetail]);
+    App.subscription.onChange(updateSubscription);
     panels.account = el('div', {}, [
       toggleRow('Abrir no último canal', 'Ao abrir o DreamerTV, inicia o último canal assistido em tela cheia.', autoBtn),
       el('div', { class: 'box' }, [
         el('h3', { text: 'Aplicativo' }), versionText,
         el('div', { class: 'attribution', text: 'Informações de filmes e séries: TMDB.\nThis product uses the TMDB API but is not endorsed or certified by TMDB.' }),
       ]),
-      el('div', { class: 'box' }, [el('h3', { text: 'Sua conta' }), accountText, ui.button('Desconectar', logout)]),
+      el('div', { class: 'box' }, [el('h3', { text: 'Sua conta' }), accountText, subscriptionBox, ui.button('Desconectar', logout)]),
     ]);
 
     var mainCol = el('div', { class: 'settings-main' }, [titleText, descText, el('div', { class: 'scroll', style: 'flex:1', 'data-group': 'settings-body' }, [
@@ -107,6 +112,14 @@ App.settingsView = (function () {
     versionText.textContent = 'DreamerTV ' + (App.config.version || '1.0.0') + ' para Samsung' + updateLines();
     updateLayout();
     accountText.textContent = 'Usuário conectado: ' + prefs.username + '\nServidor: ' + prefs.serverUrl;
+    updateSubscription();
+  }
+
+  function updateSubscription() {
+    var text = App.subscription.summary();
+    subscriptionTitle.textContent = text ? text.title : 'Assinatura';
+    subscriptionDetail.textContent = text ? text.detail : App.subscription.state === 'checking'
+      ? 'Consultando o provedor…' : 'Não foi possível consultar a assinatura no provedor agora.';
   }
 
   var LISTS = [['live', 'TV ao vivo', function () { return catalog.liveCategories; }], ['24h', '24 horas', function () { return catalog.created24hCategories; }]];
@@ -179,6 +192,7 @@ App.settingsView = (function () {
       { label: 'Cancelar', primary: true },
       { label: 'Desconectar', action: function () {
         App.player.stop();
+        App.subscription.clear();
         catalog.logout().then(function () { App.loginScreen.open(); });
       } },
     ]);
@@ -186,7 +200,7 @@ App.settingsView = (function () {
 
   return {
     root: root,
-    show: function () { if (!built) build(); show(section, false); update(); },
+    show: function () { if (!built) build(); show(section, false); update(); App.subscription.refresh().catch(function () {}); },
     hide: function () {},
     initialFocus: function () { return nav[section]; },
   };

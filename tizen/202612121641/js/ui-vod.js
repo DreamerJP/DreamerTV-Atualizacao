@@ -646,7 +646,7 @@
     function renderRecommendations(mine) {
       App.clear(cards);
       spinner.classList.remove('hidden');
-      setSummary('Carregando as recomendações do Dreamer…');
+      setSummary('Carregando as recomendações de Dreamer…');
       var signal = recSignal = { cancelled: false };
       var first = true;
       catalog.buildFullLists().catch(function () {}).then(function () {

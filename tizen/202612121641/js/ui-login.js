@@ -14,7 +14,7 @@ App.loginScreen = (function () {
     built = true;
     user = el('input', { class: 'input focusable', placeholder: 'Usuário', autocomplete: 'off' });
     pass = el('input', { class: 'input focusable', type: 'password', placeholder: 'Senha', autocomplete: 'off' });
-    server = el('input', { class: 'input focusable', placeholder: 'Servidor (opcional)', autocomplete: 'off' });
+    server = el('input', { class: 'input focusable', placeholder: 'Servidor', autocomplete: 'off' });
     remember = ui.focusable('div', { class: 'check', onclick: function () {
       remember.classList.toggle('on');
       prefs.rememberMe = remember.classList.contains('on');
@@ -57,18 +57,21 @@ App.loginScreen = (function () {
     error.classList.remove('hidden');
   }
 
+  function validServer(serverText) {
+    try { new URL(serverText.replace(/\/+$/, '')); return true; } catch (x) { return false; }
+  }
+
   function failureMessage(e, serverText) {
     if (e instanceof App.AccessDenied) return 'O provedor recusou o acesso. Confira usuário, senha e se a assinatura está ativa.';
-    if (e && e.message === 'INVALID_SERVER') return 'O endereço do servidor é inválido.';
-    try { new URL(serverText.replace(/\/+$/, '')); } catch (x) { return 'O endereço do servidor é inválido.'; }
+    if ((e && e.message === 'INVALID_SERVER') || !validServer(serverText)) return 'O endereço do servidor é inválido.';
     if (!navigator.onLine) return 'Sem conexão com a internet. Confira a rede da TV.';
     return 'O provedor não respondeu. Pode ser instabilidade, tente de novo em alguns minutos.';
   }
 
   function submit() {
     var u = user.value.trim(), p = pass.value.trim();
-    var s = server.value.trim() || prefs.serverUrl;
-    if (!u || !p) { showError('Preencha usuário e senha'); return; }
+    var s = server.value.trim();
+    if (!u || !p || !s) { showError('Preencha usuário, senha e servidor'); return; }
     run(u, p, s);
   }
 
@@ -77,16 +80,22 @@ App.loginScreen = (function () {
     error.classList.add('hidden');
     setLoading(true);
     status.textContent = 'Conectando à sua conta…';
+    function fail(e) {
+      if (mine !== attempt) return;
+      var message = failureMessage(e, s);
+      var reachable = e instanceof App.AccessDenied || (navigator.onLine && validServer(s) && !(e && e.message === 'INVALID_SERVER'));
+      (reachable ? App.subscription.blockedMessageFor(s, u, p) : Promise.resolve(null)).then(function (blocked) {
+        if (mine !== attempt) return;
+        setLoading(false);
+        showError(blocked || message);
+      });
+    }
     App.catalog.login(u, p, s, remember.classList.contains('on')).then(function (ok) {
       if (mine !== attempt) return;
-      if (!ok) { setLoading(false); showError(failureMessage(null, s)); return; }
+      if (!ok) { fail(null); return; }
       status.textContent = 'Abrindo seu catálogo…';
       App.mainScreen.open();
-    }, function (e) {
-      if (mine !== attempt) return;
-      setLoading(false);
-      showError(failureMessage(e, s));
-    });
+    }, fail);
   }
 
   return {

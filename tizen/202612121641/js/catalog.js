@@ -437,3 +437,157 @@ App.catalog = (function () {
   };
   return api;
 })();
+
+App.subscription = (function () {
+  var prefs = App.prefs;
+  var KEY = 'dtv.subscription', NOTICE_KEY = 'dtv.subscriptionNotice';
+  var REFRESH_MS = 30 * 60000, RECHECK_MS = 60000, DAY_MS = 86400000;
+  var stored = App.kv.get(KEY, null);
+  var state = stored ? 'known' : 'checking';
+  var listeners = [], queue = Promise.resolve();
+
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function fullDate(ms) { var d = new Date(ms); return two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function shortDate(ms) { var d = new Date(ms); return two(d.getDate()) + '/' + two(d.getMonth() + 1); }
+  function time(ms) { var d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function dayStart(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function daysBetween(from, to) { return Math.round((dayStart(to) - dayStart(from)) / DAY_MS); }
+  function accountOf(server, user) { return String(server || '').replace(/\/+$/, '').toLowerCase() + '|' + user; }
+  function number(value) { var n = parseInt(value, 10); return isNaN(n) ? null : n; }
+
+  // The login panel does not answer the player API; the server in the channel addresses
+  // (/<user>/<password>/<id>) does, and the provider moves the channels between servers.
+  function apiOrigin(user, pass) {
+    var channels = App.catalog.allPlaybackChannels();
+    for (var i = 0; i < channels.length; i++) {
+      try {
+        var url = new URL(channels[i].streamUrl), parts = url.pathname.split('/');
+        if (parts.length >= 4 && decodeURIComponent(parts[1]) === user && decodeURIComponent(parts[2]) === pass) return url.origin;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function parse(text, account, origin, now) {
+    var info;
+    try { info = JSON.parse(text).user_info; } catch (e) { return null; }
+    if (!info || number(info.auth) !== 1 || !info.status) return null;
+    var exp = number(info.exp_date), screens = number(info.max_connections);
+    return {
+      account: account, apiOrigin: origin, status: String(info.status), checkedAt: now,
+      expiresAt: exp > 0 ? exp * 1000 : null, maxConnections: screens > 0 ? screens : null, trial: number(info.is_trial) === 1,
+    };
+  }
+
+  function suspended(s) { return !/^(active|expired)$/i.test(s.status); }
+  function expired(s, now) { return /^expired$/i.test(s.status) || (s.expiresAt !== null && now >= s.expiresAt); }
+  function blocked(s, now) { return expired(s, now) || suspended(s); }
+
+  function current() {
+    return stored && stored.account === accountOf(prefs.serverUrl, prefs.username) ? stored : null;
+  }
+
+  function blockedText(s) {
+    if (suspended(s)) return { title: 'Sua assinatura está suspensa', detail: 'Fale com o seu provedor para voltar a assistir.' };
+    return {
+      title: s.expiresAt !== null ? 'Sua assinatura venceu em ' + fullDate(s.expiresAt) : 'Sua assinatura venceu',
+      detail: 'Renove com o seu provedor para voltar a assistir.',
+    };
+  }
+
+  function stage(s, now) {
+    if (blocked(s, now)) return 'blocked';
+    if (s.expiresAt === null) return null;
+    return daysBetween(now, s.expiresAt) === 1 ? 'one' : null;
+  }
+
+  function checkedLabel(ms, now) {
+    var days = daysBetween(ms, now);
+    return (days === 0 ? 'hoje' : days === 1 ? 'ontem' : 'em ' + shortDate(ms)) + ' às ' + time(ms);
+  }
+
+  function summary(s, now) {
+    var checked = 'Consultada ' + checkedLabel(s.checkedAt, now);
+    if (blocked(s, now)) { var b = blockedText(s); b.detail += '\n' + checked; return b; }
+    var facts = [];
+    if (s.maxConnections) facts.push(s.maxConnections === 1 ? '1 tela por vez' : s.maxConnections + ' telas ao mesmo tempo');
+    if (s.trial) facts.push('Período de teste');
+    facts.push(checked);
+    if (s.expiresAt === null) return { title: 'Assinatura ativa, sem data de vencimento', detail: facts.join(' · ') };
+    var days = daysBetween(now, s.expiresAt), at = time(s.expiresAt);
+    var remaining = days === 0 ? 'Vence hoje às ' + at : days === 1 ? 'Vence amanhã às ' + at : 'Vence às ' + at + ' · faltam ' + days + ' dias';
+    return { title: 'Assinatura ativa até ' + fullDate(s.expiresAt), detail: remaining + '\n' + facts.join(' · ') };
+  }
+
+  function setState(value, changed) {
+    if (value === state && !changed) return;
+    state = value;
+    listeners.forEach(function (fn) { try { fn(); } catch (e) {} });
+  }
+
+  function publish(value, changed) { setState(value ? 'known' : 'unavailable', changed); }
+
+  function check(server, user, pass, maxAge) {
+    var run = queue.then(function () {
+      if (!user || !pass) return null;
+      var account = accountOf(server, user), now = Date.now();
+      var cached = stored && stored.account === account ? stored : null;
+      if (cached && now - cached.checkedAt >= 0 && now - cached.checkedAt < maxAge) { publish(cached); return cached; }
+      var origin = apiOrigin(user, pass) || (cached && cached.apiOrigin);
+      if (!origin) { publish(cached); return cached; }
+      if (!cached) setState('checking');
+      var url = origin + '/player_api.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass);
+      return App.request(url, { timeout: 15000 }).then(function (r) {
+        return r.status >= 200 && r.status < 300 && r.text.length < 65536 ? parse(r.text, account, origin, now) : null;
+      }, function () { return null; }).then(function (fresh) {
+        if (fresh) { stored = fresh; App.kv.set(KEY, fresh); }
+        publish(fresh || cached, !!fresh);
+        return fresh || cached;
+      });
+    });
+    queue = run.catch(function () {});
+    return run;
+  }
+
+  function refresh(maxAge) { return check(prefs.serverUrl, prefs.username, prefs.password, maxAge === undefined ? REFRESH_MS : maxAge); }
+
+  function takeNotice() {
+    var s = current(), now = Date.now();
+    var kind = s && stage(s, now);
+    if (!kind) return null;
+    var d = new Date(now), key = s.account + '|' + kind + '|' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+    if (App.kv.get(NOTICE_KEY, null) === key) return null;
+    App.kv.set(NOTICE_KEY, key);
+    if (kind === 'blocked') return blockedText(s);
+    return {
+      title: 'Sua assinatura vence amanhã',
+      detail: 'Vence em ' + shortDate(s.expiresAt) + ' às ' + time(s.expiresAt) + '. Renove com o seu provedor para não ficar sem acesso.',
+    };
+  }
+
+  function blockedMessage(s) {
+    if (!s || !blocked(s, Date.now())) return null;
+    var text = blockedText(s);
+    return text.title + '. ' + text.detail;
+  }
+
+  return {
+    get state() { return state; },
+    onChange: function (fn) { listeners.push(fn); },
+    refresh: refresh,
+    refreshSoon: function () { refresh(RECHECK_MS).catch(function () {}); },
+    opened: function () {
+      if (!prefs.isLoggedIn()) return;
+      refresh().then(function () {
+        var text = takeNotice();
+        if (text) App.notice(text);
+      }, function () {});
+    },
+    summary: function () { var s = current(); return s ? summary(s, Date.now()) : null; },
+    blockedMessage: function () { return blockedMessage(current()); },
+    blockedMessageFor: function (server, user, pass) {
+      return check(server, user, pass, 0).then(blockedMessage, function () { return null; });
+    },
+    clear: function () { stored = null; App.kv.remove(KEY); App.kv.remove(NOTICE_KEY); setState('checking', true); },
+  };
+})();

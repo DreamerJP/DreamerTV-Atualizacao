@@ -158,6 +158,7 @@ App.mainScreen = (function () {
       App.$('#clock').textContent = App.clock();
       clockTimer = setInterval(function () { App.$('#clock').textContent = App.clock(); }, 1000);
       App.catalog.buildFullLists().catch(function () {});
+      App.releaseNotes.show().then(App.subscription.opened);
     },
     background: function () { if (active && views[active].hide && (active === 'live' || active === '24h')) App.player.stop(); },
     foreground: function () { if (active && views[active].resumeAfterBackground && App.screens.current && App.screens.current.id === 'main') views[active].resumeAfterBackground(); },
@@ -198,6 +199,33 @@ App.autoUpdate = (function () {
   };
 })();
 
+App.releaseNotes = (function () {
+  var SOURCE = 'https://raw.githubusercontent.com/DreamerJP/DreamerTV-Atualizacao/main/tizen/versao.json';
+  var SEEN_KEY = 'dtv.notesSeen';
+
+  function lines(value) {
+    var list = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+    return list.filter(function (line) { return typeof line === 'string' && line.trim(); })
+      .slice(0, 3).map(function (line) { return line.trim().slice(0, 120); });
+  }
+
+  return {
+    show: function () {
+      var info = window.DreamerUpdate && DreamerUpdate.info();
+      if (!info || !info.online || App.kv.get(SEEN_KEY, 0) === info.running) return Promise.resolve();
+      return App.getJson(SOURCE + '?t=' + Date.now(), { timeout: 10000 }).then(function (manifest) {
+        App.kv.set(SEEN_KEY, info.running);
+        var notes = lines(manifest && manifest.novidades);
+        if (Number(manifest && manifest.versao) !== info.running || !notes.length) return;
+        return new Promise(function (done) {
+          App.dialog.confirm('Novidades desta versão', notes.map(function (line) { return '• ' + line; }).join('\n'),
+            [{ label: 'OK', primary: true, action: done }], done);
+        });
+      }, function () {});
+    },
+  };
+})();
+
 (function boot() {
   function scale() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
@@ -217,6 +245,7 @@ App.autoUpdate = (function () {
       else App.mainScreen.background();
     } else {
       if (App.autoUpdate.resumed()) return;
+      App.subscription.opened();
       if (App.playerScreen.isOpen()) App.playerScreen.foreground();
       else App.mainScreen.foreground();
     }
