@@ -1,8 +1,13 @@
 {
-    "versao":  "1.0.2",
+    "versao":  "1.0.3",
     "arquivo":  {
-                    "caminho":  "1.0.2/DreamerTV.zip",
-                    "tamanho":  237209,
-                    "sha256":  "ceef5ad2cbd4ff6764b1756e82ef68ee7eefc8644f53070ce148156e9c991dde"
-                }
+                    "caminho":  "1.0.3/DreamerTV.zip",
+                    "tamanho":  240975,
+                    "sha256":  "c4dfae562ec44cc79834ccac265cb91306903b06cdb44de4121ede6c390e4d96"
+                },
+    "novidades":  [
+                      "Aviso na véspera do vencimento da assinatura",
+                      "Situação da assinatura em Ajustes, em Sua conta",
+                      "Mensagem própria quando a assinatura vence ou é suspensa"
+                  ]
 }
