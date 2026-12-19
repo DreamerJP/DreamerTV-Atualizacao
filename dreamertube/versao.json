@@ -1,0 +1,7 @@
+{
+    "versao":  202612191853,
+    "bloqueio":  {
+                     "caminho":  "bloqueio.js",
+                     "sha256":  "e1791bca2647140b2a9896c78dade07cd2f20ae83240a1e8e07a91816819cb37"
+                 }
+}
