@@ -20,6 +20,7 @@
     if (!match) { tellApp(JSON.stringify({ event: 'onError', info: 2 })); return; }
     var player = document.createElement('iframe');
     player.allow = 'autoplay; encrypted-media';
+    player.scrolling = 'no';
     player.src = 'https://www.youtube.com/embed/' + match[1] +
       '?autoplay=1&enablejsapi=1&rel=0&playsinline=1&fs=0&hl=pt&origin=' + encodeURIComponent(location.origin);
     player.onload = function () { player.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), 'https://www.youtube.com'); };
