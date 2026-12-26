@@ -1,12 +1,13 @@
 {
-    "versao":  46,
-    "nome":  "1.6.18",
+    "versao":  47,
+    "nome":  "1.6.19",
     "arquivo":  {
-                    "caminho":  "DreamerTV-v1.6.18.apk",
-                    "tamanho":  21577829,
-                    "sha256":  "56b690da5dfb9bed5baa970414d379a2b35305d3619cc1f266f30af985f542d6"
+                    "caminho":  "DreamerTV-v1.6.19.apk",
+                    "tamanho":  21602593,
+                    "sha256":  "9b8079699cd5d73da32507683d73f7ff402e48a5f4f692eb1ec80b687586f667"
                 },
     "novidades":  [
-                      "O app não fecha mais quando um canal falha; a mensagem de erro aparece na tela"
+                      "Sua lista de filmes: digite o endereço de um arquivo em Ajustes, Lista de conteúdo",
+                      "A lista aparece em Filmes, abaixo de Dreamer indica, com o nome que você escolher"
                   ]
 }
