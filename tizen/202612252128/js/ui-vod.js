@@ -3,7 +3,7 @@
 // Filmes, Séries, Favoritos, the details screen, the episode list and the trailer.
 (function () {
   var el = App.el, ui = App.ui, catalog = App.catalog, prefs = App.prefs;
-  var CONTINUE = 'continue_watching', PICKS = 'dreamer_recommendations';
+  var CONTINUE = 'continue_watching', PICKS = 'dreamer_recommendations', OWN_LIST = 'own_list';
 
   function progressOf(item) {
     return item.durationMs > 0 ? Math.max(5, Math.min(100, Math.round(item.positionMs / item.durationMs * 100))) : null;
@@ -215,7 +215,7 @@
 
     function render() {
       var d = state.details;
-      parts.eyebrow.textContent = state.recommendation ? 'SELEÇÃO DREAMER' : isSeries() ? 'SÉRIE' : 'FILME';
+      parts.eyebrow.textContent = state.recommendation ? (state.listName ? state.listName.toUpperCase() : 'SELEÇÃO DREAMER') : isSeries() ? 'SÉRIE' : 'FILME';
       parts.title.textContent = d.title;
       parts.facts.textContent = [d.year, d.runtime, d.genres].filter(Boolean).join('  ·  ');
       parts.synopsis.textContent = d.overview || 'Sinopse em português não disponível para este título.';
@@ -227,7 +227,7 @@
       else if (state.recommendation && state.unconfirmed) text = state.candidates.length ? 'Há itens com título compatível no servidor, mas faltam dados para confirmar a edição. Você pode conferir as opções no catálogo.' : 'Não foi possível confirmar a edição deste filme no servidor. A reprodução fica indisponível para evitar abrir outro filme com o mesmo nome.';
       else if (state.recommendation && !state.movie) text = 'Não disponível no catálogo com título e ano confirmados.';
       else if (d.fromTmdb) text = d.trailerLanguage && d.trailerLanguage !== 'pt' ? 'Informações: TMDB · Trailer em outro idioma' : 'Informações: TMDB';
-      else if (state.recommendation) text = 'Informações: seleção Dreamer';
+      else if (state.recommendation) text = 'Informações: ' + (state.listName || 'seleção Dreamer');
       else if (!d.trailerId) text = 'Não foi encontrado um trailer para este título.';
       parts.status.textContent = text;
       updateActions();
@@ -311,11 +311,22 @@
       });
     }
 
+    function completeRecommendation(token) {
+      var given = state.details;
+      if (given.overview) return Promise.resolve();
+      return App.discovery.details(given.title + ' (' + given.year + ')', false, given.poster).then(function (found) {
+        if (token !== state || !found) return;
+        var merged = Object.assign({}, found);
+        Object.keys(given).forEach(function (k) { if (given[k]) merged[k] = given[k]; });
+        state.details = merged;
+      });
+    }
+
     function open(input) {
       if (!parts) build();
       state = {
         movie: input.movie || null, series: input.series || null, history: input.history || null,
-        recommendation: input.recommendation || null, sources: [], candidates: [], unconfirmed: false,
+        recommendation: input.recommendation || null, listName: input.listName || '', sources: [], candidates: [], unconfirmed: false,
         catalogReady: input.catalogReady !== false, loading: true,
       };
       resolveHistory();
@@ -350,7 +361,7 @@
         },
       };
       App.screens.open('details', layer);
-      var work = state.recommendation ? Promise.resolve() : catalog.ready.then(function () { resolveHistory(); return loadDetails(token); });
+      var work = state.recommendation ? completeRecommendation(token) : catalog.ready.then(function () { resolveHistory(); return loadDetails(token); });
       work.catch(function () {}).then(function () {
         if (token !== state) return;
         state.loading = false;
@@ -473,11 +484,14 @@
 
     function categories() {
       var fixed = [{ id: CONTINUE, name: 'Continuar assistindo' }];
-      if (!series) fixed.push({ id: PICKS, name: 'Dreamer indica' });
+      if (!series) {
+        fixed.push({ id: PICKS, name: 'Dreamer indica' });
+        if (prefs.settings.ownListUrl) fixed.push({ id: OWN_LIST, name: prefs.settings.ownListName });
+      }
       return fixed.concat(series ? catalog.serieCategories : catalog.movieCategories);
     }
 
-    function displayName(c) { return series ? App.categoryName.series(c.name) : App.categoryName.movie(c.name); }
+    function displayName(c) { return c.id === OWN_LIST ? c.name : series ? App.categoryName.series(c.name) : App.categoryName.movie(c.name); }
 
     function renderCategories(reload) {
       var list = categories();
@@ -505,7 +519,7 @@
     function setTitle(c) {
       title.textContent = c.id === PICKS ? 'Dreamer indica' : displayName(c).toUpperCase();
       sortButton.textContent = 'Ordenar: ' + order.short;
-      sortButton.classList.toggle('hidden', c.id === CONTINUE || c.id === PICKS);
+      sortButton.classList.toggle('hidden', c.id === CONTINUE || c.id === PICKS || c.id === OWN_LIST);
     }
 
     function cancelOrder() { if (orderSignal) { orderSignal.cancelled = true; orderSignal = null; } }
@@ -610,6 +624,7 @@
       if (resetScroll) grid.scrollTop = 0;
       if (c.id === CONTINUE) { renderHistory(); return; }
       if (c.id === PICKS) { renderRecommendations(mine); return; }
+      if (c.id === OWN_LIST) { renderRecommendations(mine, { name: c.name, url: prefs.settings.ownListUrl }); return; }
       App.clear(cards);
       spinner.classList.remove('hidden');
       (series ? catalog.loadSeries(c) : catalog.loadMovies(c)).then(function (items) {
@@ -643,10 +658,10 @@
       }, 50);
     }
 
-    function renderRecommendations(mine) {
+    function renderRecommendations(mine, own) {
       App.clear(cards);
       spinner.classList.remove('hidden');
-      setSummary('Carregando as recomendações de Dreamer…');
+      setSummary(own ? 'Carregando ' + own.name + '…' : 'Carregando as recomendações de Dreamer…');
       var signal = recSignal = { cancelled: false };
       var first = true;
       catalog.buildFullLists().catch(function () {}).then(function () {
@@ -669,18 +684,19 @@
             var status = !page.catalogReady ? year + ' · A conferir' : row.availability === 'CHECKING' ? year + ' · Conferindo'
               : row.availability === 'UNCONFIRMED' ? year + ' · A confirmar' : row.availability === 'UNAVAILABLE' ? year + ' · Indisponível' : year + ' · Disponível';
             cards.appendChild(ui.card({
-              title: row.film.title, poster: row.film.details.poster, sub: status, subMuted: true,
+              title: row.film.title, poster: row.film.details.poster || (row.sources[0] && row.sources[0].poster) || '', sub: status, subMuted: true,
               dim: page.catalogReady && row.availability === 'UNAVAILABLE',
-              onClick: function () { App.detailsScreen.open({ recommendation: row, catalogReady: page.catalogReady }); },
+              onClick: function () { App.detailsScreen.open({ recommendation: row, catalogReady: page.catalogReady, listName: own && own.name }); },
             }));
           });
           if (focusedIndex >= 0 && cards.children[focusedIndex]) App.nav.focus(cards.children[focusedIndex]);
           if (first) { first = false; grid.scrollTop = 0; }
-        }, signal);
+        }, signal, own && own.url);
       }).catch(function () {
         if (mine !== request) return;
         spinner.classList.add('hidden');
-        setSummary('Não foi possível carregar as recomendações. Selecione Dreamer indica para tentar novamente.');
+        setSummary(own ? 'Não foi possível carregar a lista. Selecione ' + own.name + ' para tentar novamente.'
+          : 'Não foi possível carregar as recomendações. Selecione Dreamer indica para tentar novamente.');
       });
     }
 

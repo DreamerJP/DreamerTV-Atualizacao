@@ -1,5 +1,5 @@
 {
-    "versao":  "202612121641",
+    "versao":  "202612252128",
     "pacoteMinimo":  "1.0.0",
     "scripts":  [
                     {
@@ -20,7 +20,7 @@
                     },
                     {
                         "caminho":  "js/discovery.js",
-                        "sha256":  "48efe61fd88668c5250e6b4acde189a8a82af8190e275444aef35b3d22e08ffb"
+                        "sha256":  "d07846b546f95efdb12e5990af41acf4aee2689971667cb56725bee3b9cccf50"
                     },
                     {
                         "caminho":  "js/subtitles.js",
@@ -56,7 +56,7 @@
                     },
                     {
                         "caminho":  "js/ui-vod.js",
-                        "sha256":  "1f7840d1a5f89197707ee3b8453596f8300b0d6d6a99f724c50ce9d95339b6f2"
+                        "sha256":  "58485bc846fd872a53c36c520cecd5dc6df6a09f02ac3fcea1d88be21ba5bc6a"
                     },
                     {
                         "caminho":  "js/ui-player.js",
@@ -64,7 +64,7 @@
                     },
                     {
                         "caminho":  "js/ui-settings.js",
-                        "sha256":  "6d1e939ace425f76022c85cc98b7cf615f08a8267e60814d5c8b995f63b71e4f"
+                        "sha256":  "d933023aab09e5c3391ef5364704e41bde6ddc15975b85f4e24bda5141ad4bce"
                     },
                     {
                         "caminho":  "js/app.js",
@@ -73,11 +73,10 @@
                 ],
     "estilo":  {
                    "caminho":  "css/app.css",
-                   "sha256":  "a0c7b356422d9d5b64d2b32a465371ecad74538ab68ff2ba7bc295163978861d"
+                   "sha256":  "bb2a7b296bfd08981df0888e07e652e050232d4f6f66409933ce397831ed1fdb"
                },
     "novidades":  [
-                      "Aviso na véspera do vencimento da assinatura",
-                      "Situação da assinatura em Ajustes, em Sua conta",
-                      "Mensagem própria quando a assinatura vence ou é suspensa"
+                      "Sua lista de filmes: digite o endereço de um arquivo em Ajustes, Lista de conteúdo",
+                      "A lista aparece em Filmes, abaixo de Dreamer indica, com o nome que você escolher"
                   ]
 }

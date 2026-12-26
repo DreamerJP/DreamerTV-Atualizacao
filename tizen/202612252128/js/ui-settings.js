@@ -6,6 +6,7 @@ App.settingsView = (function () {
   var root = App.$('#view-settings');
   var built = false, section = 'content';
   var nav = {}, panels = {}, titleText, descText, refreshBtn, bufferBtns = {}, bufferDesc, clockBtn, reserveBtn, autoBtn, storageText, clearBtn, accountText, versionText, layoutText, layoutBtn;
+  var listName, listUrl, listSave, listRemove, listStatus, listBusy = false;
   var subscriptionBox, subscriptionTitle, subscriptionDetail;
   var info = {
     content: ['Lista de conteúdo', 'Mantenha seu catálogo atualizado.'],
@@ -31,6 +32,18 @@ App.settingsView = (function () {
     refreshBtn = ui.button('Atualizar canais, filmes e séries', refresh);
     layoutText = el('p');
     layoutBtn = ui.button('Restaurar ordem padrão', resetLayout);
+    listName = el('input', { class: 'input focusable', placeholder: 'Nome que aparece no menu', autocomplete: 'off', maxlength: '30' });
+    listUrl = el('input', { class: 'input focusable', placeholder: 'Endereço do arquivo', autocomplete: 'off' });
+    [listName, listUrl].forEach(function (input) {
+      input.addEventListener('input', updateListButtons);
+      input.addEventListener('keydown', function (e) {
+        // 65376 is "Done" on the TV keyboard.
+        if (e.keyCode === 65376) { e.preventDefault(); input.blur(); App.nav.move(App.keys.DOWN); }
+      });
+    });
+    listSave = ui.button('Salvar', saveList);
+    listRemove = ui.button('Remover', removeList);
+    listStatus = el('p', { class: 'small' });
     panels.content = el('div', {}, [el('div', { class: 'box' }, [
       el('h3', { text: 'Atualizar sua lista' }),
       el('p', { text: 'Busque novos canais, filmes e séries. Se a conexão falhar, sua lista atual será mantida.' }),
@@ -41,6 +54,12 @@ App.settingsView = (function () {
       layoutText,
       layoutBtn,
       el('p', { class: 'small', text: 'Para fixar ou ocultar, segure OK sobre a categoria em TV ao vivo ou 24 horas.' }),
+    ]), el('div', { class: 'box own-list' }, [
+      el('h3', { text: 'Sua lista de filmes' }),
+      el('p', { text: 'O arquivo precisa ter o mesmo formato do Dreamer indica. A lista aparece em Filmes, abaixo dele.' }),
+      listName, listUrl,
+      el('div', { class: 'actions' }, [listSave, listRemove]),
+      listStatus,
     ])]);
 
     var choices = el('div', { class: 'choices' });
@@ -111,6 +130,7 @@ App.settingsView = (function () {
     autoBtn.classList.toggle('selected', prefs.settings.autoBoot);
     versionText.textContent = 'DreamerTV ' + (App.config.version || '1.0.0') + ' para Samsung' + updateLines();
     updateLayout();
+    updateList();
     accountText.textContent = 'Usuário conectado: ' + prefs.username + '\nServidor: ' + prefs.serverUrl;
     updateSubscription();
   }
@@ -136,6 +156,55 @@ App.settingsView = (function () {
     });
     layoutText.textContent = lines.length ? lines.join('\n') : 'Nenhuma categoria fixada ou oculta.';
     layoutBtn.classList.toggle('disabled', !lines.length);
+  }
+
+  function updateListButtons() {
+    listSave.classList.toggle('disabled', listBusy || !listName.value.trim() || !listUrl.value.trim());
+    listRemove.classList.toggle('disabled', listBusy || !prefs.settings.ownListUrl);
+  }
+
+  function updateList() {
+    if (listBusy) return;
+    listName.value = prefs.settings.ownListName || '';
+    listUrl.value = prefs.settings.ownListUrl || '';
+    listStatus.textContent = '';
+    updateListButtons();
+  }
+
+  function showListStatus(text) {
+    listStatus.textContent = text;
+    var scroll = panels.content.parentNode;
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function saveList() {
+    if (listSave.classList.contains('disabled')) return;
+    var name = listName.value.trim();
+    listBusy = true;
+    updateListButtons();
+    showListStatus('Conferindo o endereço…');
+    App.discovery.checkList(listUrl.value).then(function (r) {
+      prefs.setSetting('ownListName', name);
+      prefs.setSetting('ownListUrl', r.address);
+      listBusy = false;
+      updateList();
+      showListStatus(r.total > r.count ? 'Lista salva com os primeiros ' + r.count + ' dos ' + r.total + ' filmes. Abra em Filmes.'
+        : 'Lista salva com ' + r.count + (r.count === 1 ? ' filme' : ' filmes') + '. Abra em Filmes.');
+    }, function (error) {
+      listBusy = false;
+      updateListButtons();
+      showListStatus(error.message + ' Nada foi salvo.');
+    });
+  }
+
+  function removeList() {
+    if (listRemove.classList.contains('disabled')) return;
+    prefs.setSetting('ownListName', '');
+    prefs.setSetting('ownListUrl', '');
+    App.discovery.forgetList();
+    updateList();
+    App.nav.focus(listName);
+    App.toast('Lista removida');
   }
 
   function resetLayout() {

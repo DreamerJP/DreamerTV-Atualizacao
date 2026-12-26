@@ -5,8 +5,8 @@ App.discovery = (function () {
   var FEED_URL = 'https://dreamerjp.github.io/Dreamer/Assets/Filmes/minha_lista_filmes.json';
   var TMDB = 'https://api.themoviedb.org/3/';
   var key = App.config.tmdbKey || '';
-  var feed = null;
-  var feedTime = 0;
+  var MAX_LIST_FILMS = 1000;
+  var feeds = {};
   var detailsCache = null;
   var matchCache = null;
   var identity = App.identity;
@@ -48,23 +48,24 @@ App.discovery = (function () {
   }
 
   function parseFeed(raw) {
-    var films = (JSON.parse(raw).films || []).map(function (item) {
+    var films = JSON.parse(raw).films.map(function (item) {
+      item = item || {};
       var title = String(item.title || '').trim();
       var year = parseInt(item.year, 10);
       if (!title || !(year >= 1880 && year <= 2100)) return null;
       var originalSlug = '';
       try { var u = new URL(item.url); if (u.hostname === 'letterboxd.com') originalSlug = u.pathname.replace(/^\/film\//, '').replace(/\/+$/, ''); } catch (e) {}
       return {
-        slug: item.slug || title + '-' + year,
+        slug: String(item.slug || title + '-' + year),
         title: title,
         year: year,
-        originalTitle: item.original_title || '',
-        director: item.director || '',
-        releaseDate: item.released || '',
+        originalTitle: String(item.original_title || ''),
+        director: String(item.director || ''),
+        releaseDate: String(item.released || ''),
         originalSlug: originalSlug,
         details: {
-          title: title, year: year, overview: item.plot || '', poster: item.poster || '', backdrop: item.backdrop || '',
-          genres: item.genre || '', runtime: item.runtime || '', trailerId: trailerId(item.trailer), trailerLanguage: '', fromTmdb: false,
+          title: title, year: year, overview: String(item.plot || ''), poster: String(item.poster || ''), backdrop: String(item.backdrop || ''),
+          genres: String(item.genre || ''), runtime: String(item.runtime || ''), trailerId: trailerId(item.trailer), trailerLanguage: '', fromTmdb: false,
         },
       };
     }).filter(Boolean);
@@ -77,22 +78,53 @@ App.discovery = (function () {
     });
   }
 
-  function loadFeed() {
-    var load = feed ? Promise.resolve() : App.db.get('feed').then(function (saved) { if (saved) { feed = saved.films; feedTime = saved.time; } });
+  function storeFeed(slot, url, films) {
+    feeds[slot] = { url: url, films: films, time: Date.now() };
+    App.db.set(slot, feeds[slot]);
+  }
+
+  function loadFeed(address) {
+    var slot = address ? 'lista' : 'feed', url = address || FEED_URL;
+    var load = feeds[slot] ? Promise.resolve() : App.db.get(slot).then(function (saved) { if (saved) feeds[slot] = saved; });
     return load.then(function () {
-      if (feed && Date.now() - feedTime < 15 * 60000) return { films: feed, stale: false };
-      return App.request(FEED_URL, { timeout: 18000 }).then(function (r) {
+      var saved = feeds[slot];
+      if (saved && address && saved.url !== address) saved = null;
+      if (saved && Date.now() - saved.time < 15 * 60000) return { films: saved.films, stale: false };
+      return App.request(url, { timeout: 18000 }).then(function (r) {
         if (r.status !== 200) throw new Error('HTTP ' + r.status);
-        feed = parseFeed(r.text);
-        feedTime = Date.now();
-        App.db.set('feed', { films: feed, time: feedTime });
-        return { films: feed, stale: false };
+        var films = parseFeed(r.text).slice(0, address ? MAX_LIST_FILMS : undefined);
+        if (address && !films.length) throw new Error('Lista sem filmes.');
+        storeFeed(slot, url, films);
+        return { films: films, stale: false };
       }).catch(function () {
-        if (feed) return { films: feed, stale: true };
-        throw new Error('Não foi possível carregar Dreamer indica.');
+        if (saved) return { films: saved.films, stale: true };
+        throw new Error('Não foi possível carregar a lista.');
       });
     });
   }
+
+  function checkList(typed) {
+    var address = String(typed || '').trim();
+    if (address && !/^[a-z][a-z0-9+.-]*:\/\//i.test(address)) address = 'https://' + address;
+    try {
+      if (!/^https?:$/.test(new URL(address).protocol)) throw new Error();
+    } catch (e) {
+      return Promise.reject(new Error('Endereço inválido.'));
+    }
+    return App.request(address, { timeout: 18000 }).catch(function () {
+      throw new Error('O endereço não abriu. Confira o endereço e a internet da TV.');
+    }).then(function (r) {
+      if (r.status !== 200) throw new Error('O endereço não abriu: o site respondeu com o erro ' + r.status + '.');
+      var films;
+      try { films = parseFeed(r.text); } catch (e) { throw new Error('O endereço abriu, mas não é um arquivo de filmes no formato do Dreamer indica.'); }
+      if (!films.length) throw new Error('O arquivo não tem nenhum filme com título e ano.');
+      var kept = films.slice(0, MAX_LIST_FILMS);
+      storeFeed('lista', address, kept);
+      return { address: address, count: kept.length, total: films.length };
+    });
+  }
+
+  function matchKey(film) { return film.slug + '|' + film.year + '|' + identity.normalize(film.title); }
 
   function details(title, isSeries, poster) {
     var id = identity.parse(title);
@@ -256,9 +288,9 @@ App.discovery = (function () {
    * Publishes pages while the selection is matched against the full movie list:
    * onPage({films:[{film, availability, sources, candidates}], stale, catalogReady, verifying, total, checked}).
    */
-  function recommendations(onPage, signal) {
+  function recommendations(onPage, signal, address) {
     var catalog = App.catalog;
-    return Promise.all([loadFeed(), matchCache ? Promise.resolve() : App.db.get('matches').then(function (m) { matchCache = m || {}; })]).then(function (r) {
+    return Promise.all([loadFeed(address), matchCache ? Promise.resolve() : App.db.get('matches').then(function (m) { matchCache = m || {}; })]).then(function (r) {
       var feedResult = r[0];
       var films = feedResult.films;
       var ready = catalog.fullListReady;
@@ -268,7 +300,7 @@ App.discovery = (function () {
       movies.forEach(function (m) { byId[m.id] = m; });
       var byName = catalogIndex(movies);
       var rows = films.map(function (film) {
-        var saved = matchCache[film.slug + '|' + film.year];
+        var saved = matchCache[matchKey(film)];
         if (ready && saved && saved.revision === revision && Date.now() - saved.time < 86400000) {
           return {
             film: film, availability: saved.availability,
@@ -292,7 +324,7 @@ App.discovery = (function () {
           if (signal && signal.cancelled) return;
           rows[i] = Object.assign({ film: rows[i].film }, result);
           if (!result.failed) {
-            matchCache[rows[i].film.slug + '|' + rows[i].film.year] = {
+            matchCache[matchKey(rows[i].film)] = {
               revision: revision, time: Date.now(), availability: result.availability,
               sources: result.sources.map(function (m) { return m.id; }), candidates: result.candidates.map(function (m) { return m.id; }),
             };
@@ -327,11 +359,13 @@ App.discovery = (function () {
     details: details,
     websiteDetails: websiteDetails,
     recommendations: recommendations,
-    invalidate: function () { feedTime = 0; matchCache = {}; App.db.remove('matches'); },
+    checkList: checkList,
+    forgetList: function () { delete feeds.lista; return App.db.remove('lista'); },
+    invalidate: function () { Object.keys(feeds).forEach(function (slot) { feeds[slot].time = 0; }); matchCache = {}; App.db.remove('matches'); },
     clearCaches: function () {
       detailsCache = {};
       matchCache = {};
-      return Promise.all([App.db.remove('details'), App.db.remove('matches'), App.db.remove('feed'), App.ratings.clear()]).then(function () { feed = null; feedTime = 0; });
+      return Promise.all([App.db.remove('details'), App.db.remove('matches'), App.db.remove('feed'), App.db.remove('lista'), App.ratings.clear()]).then(function () { feeds = {}; });
     },
   };
 })();

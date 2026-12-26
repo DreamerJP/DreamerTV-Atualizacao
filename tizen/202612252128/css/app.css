@@ -191,6 +191,9 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .box p { font-size: 28px; color: var(--text-2); margin: 0 0 24px; white-space: pre-line; }
 .box p.small { font-size: 26px; margin: 24px 0 0; }
 .box .toggle { width: 300px; }
+.own-list .input { display: block; width: 100%; box-sizing: border-box; margin: 0 0 20px; }
+.own-list .actions { display: flex; }
+.own-list .actions .btn { margin-right: 16px; }
 .box .choices { display: flex; }
 .box .choices .btn { flex: 1; margin-right: 16px; }
 .box .attribution { font-size: 24px; color: var(--muted); margin-top: 16px; white-space: pre-line; }
