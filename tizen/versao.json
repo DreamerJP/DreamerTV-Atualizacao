@@ -1,5 +1,5 @@
 {
-    "versao":  "202612252128",
+    "versao":  "202612260116",
     "pacoteMinimo":  "1.0.0",
     "scripts":  [
                     {
@@ -40,7 +40,7 @@
                     },
                     {
                         "caminho":  "js/nav.js",
-                        "sha256":  "53435e4ac1d9e4cc4cb43f4cff8fec8e6a973be0ec268356aad5c2059ebf4050"
+                        "sha256":  "f4fa03d411ded961be834770b89f1947936724358128ba460066aa14239d5fbf"
                     },
                     {
                         "caminho":  "js/ui.js",
@@ -56,7 +56,7 @@
                     },
                     {
                         "caminho":  "js/ui-vod.js",
-                        "sha256":  "58485bc846fd872a53c36c520cecd5dc6df6a09f02ac3fcea1d88be21ba5bc6a"
+                        "sha256":  "53673ef90ec1aa55e7d131fe7611a045adad881dddff2a0cbcc394a40893b901"
                     },
                     {
                         "caminho":  "js/ui-player.js",
@@ -64,7 +64,7 @@
                     },
                     {
                         "caminho":  "js/ui-settings.js",
-                        "sha256":  "d933023aab09e5c3391ef5364704e41bde6ddc15975b85f4e24bda5141ad4bce"
+                        "sha256":  "6c86f54547bd66de410bd51a5b31c760bddf03d652accf8d0a176f894af53723"
                     },
                     {
                         "caminho":  "js/app.js",
@@ -76,7 +76,7 @@
                    "sha256":  "bb2a7b296bfd08981df0888e07e652e050232d4f6f66409933ce397831ed1fdb"
                },
     "novidades":  [
-                      "Sua lista de filmes: digite o endereço de um arquivo em Ajustes, Lista de conteúdo",
-                      "A lista aparece em Filmes, abaixo de Dreamer indica, com o nome que você escolher"
+                      "Trailers tocam dentro do app; se o YouTube não permitir, o YouTube da TV abre sozinho",
+                      "Setas do controle alcançam todos os itens de Ajustes"
                   ]
 }

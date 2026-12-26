@@ -381,26 +381,51 @@
 
   App.trailerScreen = (function () {
     var root = App.$('#trailer');
-    var frame, title, status, playBtn, playing = true, layer;
+    // YouTube refuses (error 153) a player opened by a page without a web address, as in an installed app.
+    // The page is in the DreamerTV-Atualizacao repository, docs/trailer.
+    var PAGE = 'https://dreamerjp.github.io/DreamerTV-Atualizacao/trailer/?v=';
+    var YOUTUBE_APP = '111299001912';
+    var REFUSED = [5, 101, 150, 153];
+    var frame, title, status, playBtn, playing = true, layer, videoId, loadTimer;
 
     function command(func) {
       try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*'); } catch (e) {}
     }
 
     function close() {
+      clearTimeout(loadTimer);
       App.clear(App.$('.frame', root));
       window.removeEventListener('message', onMessage);
       App.screens.close();
     }
 
+    function openInYouTube() {
+      clearTimeout(loadTimer);
+      var failed = function () { status.textContent = 'O YouTube não permite este trailer aqui, e o app do YouTube não abriu.'; };
+      App.clear(App.$('.frame', root));
+      status.textContent = 'Abrindo o trailer no YouTube…';
+      try {
+        // YouTube takes the plain query string; as JSON it does not come up.
+        var data = [new tizen.ApplicationControlData('PAYLOAD', ['v=' + videoId])];
+        tizen.application.launchAppControl(
+          new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', null, null, null, data),
+          YOUTUBE_APP, function () { if (App.nav.top === layer) close(); }, failed);
+      } catch (e) { failed(); }
+    }
+
     function onMessage(e) {
-      if (!/youtube/.test(String(e.origin))) return;
+      if (!frame || e.source !== frame.contentWindow) return;
       var data;
       try { data = JSON.parse(e.data); } catch (x) { return; }
       if (data.event === 'onReady' || (data.event === 'infoDelivery' && data.info && data.info.playerState === 1)) {
+        clearTimeout(loadTimer);
         status.textContent = 'YouTube · Use Reproduzir / pausar ou os controles do vídeo. VOLTAR fecha o trailer.';
       }
-      if (data.event === 'onError') status.textContent = 'Este trailer não pode ser reproduzido aqui. Você pode voltar e assistir ao conteúdo normalmente.';
+      if (data.event === 'onError') {
+        clearTimeout(loadTimer);
+        if (REFUSED.indexOf(Number(data.info)) >= 0) openInYouTube();
+        else status.textContent = 'Este trailer não está mais disponível no YouTube.';
+      }
     }
 
     return {
@@ -413,13 +438,11 @@
           root.appendChild(el('div', { class: 'frame' }));
           root.appendChild(status);
         }
+        videoId = id;
         title.textContent = name;
         status.textContent = 'Preparando trailer…';
         playing = true;
-        frame = el('iframe', { allow: 'autoplay; encrypted-media', src: 'https://www.youtube.com/embed/' + id + '?autoplay=1&enablejsapi=1&rel=0&playsinline=1&fs=0&hl=pt' });
-        frame.onload = function () {
-          try { frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch (e) {}
-        };
+        frame = el('iframe', { allow: 'autoplay; encrypted-media', src: PAGE + encodeURIComponent(id) });
         App.$('.frame', root).appendChild(frame);
         window.addEventListener('message', onMessage);
         layer = {
@@ -437,9 +460,8 @@
           },
         };
         App.screens.open('trailer', layer);
-        setTimeout(function () {
-          if (status.textContent === 'Preparando trailer…') status.textContent = 'Não foi possível carregar o trailer. Confira a conexão e tente novamente.';
-        }, 20000);
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(function () { status.textContent = 'Não foi possível carregar o trailer. Confira a conexão e tente novamente.'; }, 20000);
       },
     };
   })();

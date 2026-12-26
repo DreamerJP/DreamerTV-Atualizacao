@@ -2,7 +2,8 @@
 
 /*
  * Remote control navigation. Every selectable element has the "focusable" class. Arrows move to the
- * nearest element in that direction; when entering another column ("data-group"), the column's
+ * nearest element in that direction, and up/down only leave a column when it has nothing left there;
+ * when entering another column ("data-group"), the column's
  * selected or last used item receives the focus. Holding OK fires "longpress" instead of "click".
  */
 App.keys = {
@@ -40,7 +41,9 @@ App.nav = (function () {
     if (!el) return;
     if (!el.hasAttribute('tabindex') && !/^(INPUT|BUTTON|TEXTAREA)$/.test(el.tagName)) el.setAttribute('tabindex', '-1');
     highlight(el);
-    el.focus({ preventScroll: true });
+    // The TV keyboard opens as soon as a field has the system focus; these open it only with OK.
+    if (el.dataset.typing === 'ok') { if (document.activeElement) document.activeElement.blur(); }
+    else el.focus({ preventScroll: true });
     // Long lists grow from here: the browser sends no focus event while the page lacks system focus.
     for (var node = el; node.parentElement; node = node.parentElement) {
       if (node.parentElement._onNavFocus) { node.parentElement._onNavFocus(node); break; }
@@ -57,8 +60,9 @@ App.nav = (function () {
     while (parent && parent !== document.body) {
       var style = getComputedStyle(parent);
       if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight) {
-        var r = el.getBoundingClientRect();
         var p = parent.getBoundingClientRect();
+        var box = el.closest('.box');
+        var r = (box && parent.contains(box) && box.getBoundingClientRect().height <= p.height ? box : el).getBoundingClientRect();
         var scale = App.stageScale || 1;
         var margin = 24 * scale;
         if (r.top < p.top + margin) parent.scrollTop -= (p.top + margin - r.top) / scale;
@@ -106,12 +110,9 @@ App.nav = (function () {
     return out.filter(visible);
   }
 
-  function move(direction) {
-    var layer = top();
-    if (!layer) return;
-    var from = current();
-    if (!from) { var all = focusables(layer.root); focus(layer.initial && visible(layer.initial) ? layer.initial : all[0]); return; }
-    var list = candidates(layer.root, from);
+  function groupOf(el) { return el.closest('[data-group]'); }
+
+  function nearest(list, from, direction) {
     var a = from.getBoundingClientRect();
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var best = null, bestScore = Infinity;
@@ -122,15 +123,42 @@ App.nav = (function () {
       var primary, secondary;
       if (direction === K.LEFT) { if (b.right > a.left + 2) return; primary = a.left - b.right; secondary = Math.abs(ay - by); }
       else if (direction === K.RIGHT) { if (b.left < a.right - 2) return; primary = b.left - a.right; secondary = Math.abs(ay - by); }
-      else if (direction === K.UP) { if (b.bottom > a.top + 2) return; primary = a.top - b.bottom; secondary = Math.abs(ax - bx); }
-      else { if (b.top < a.bottom - 2) return; primary = b.top - a.bottom; secondary = Math.abs(ax - bx); }
+      else {
+        if (direction === K.UP ? b.bottom > a.top + 2 : b.top < a.bottom - 2) return;
+        primary = direction === K.UP ? a.top - b.bottom : b.top - a.bottom;
+        // Centers only break ties: a wide field and a short button in the same column are aligned.
+        secondary = Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(ax - bx) * 0.05;
+      }
       var score = Math.max(0, primary) + secondary * 2.2;
       if (score < bestScore) { bestScore = score; best = el; }
     });
+    return best;
+  }
+
+  // Past the end of a column, up and down reach what is above or below it, never the column beside.
+  function nearestVertical(list, from, direction) {
+    var group = groupOf(from);
+    if (!group) return nearest(list, from, direction);
+    var column = group.getBoundingClientRect();
+    return nearest(list.filter(function (el) { return groupOf(el) === group; }), from, direction) ||
+      nearest(list.filter(function (el) {
+        var other = groupOf(el);
+        if (!other) return true;
+        var r = other.getBoundingClientRect();
+        return r.left < column.right && r.right > column.left;
+      }), from, direction);
+  }
+
+  function move(direction) {
+    var layer = top();
+    if (!layer) return;
+    var from = current();
+    if (!from) { var all = focusables(layer.root); focus(layer.initial && visible(layer.initial) ? layer.initial : all[0]); return; }
+    var list = candidates(layer.root, from);
+    var best = direction === K.UP || direction === K.DOWN ? nearestVertical(list, from, direction) : nearest(list, from, direction);
     if (!best) return;
-    var fromGroup = from.closest('[data-group]');
-    var toGroup = best.closest('[data-group]');
-    if (toGroup && toGroup !== fromGroup) best = preferredIn(toGroup) || best;
+    var toGroup = groupOf(best);
+    if (toGroup && toGroup !== groupOf(from)) best = preferredIn(toGroup) || best;
     focus(best);
   }
 
@@ -182,7 +210,7 @@ App.nav = (function () {
       return;
     }
     if (key >= K.LEFT && key <= K.DOWN) {
-      if (el && el.tagName === 'INPUT' && (key === K.LEFT || key === K.RIGHT)) {
+      if (field && el === field && field.tagName === 'INPUT' && (key === K.LEFT || key === K.RIGHT)) {
         var atStart = el.selectionStart === 0, atEnd = el.selectionEnd === el.value.length;
         if ((key === K.LEFT && !atStart) || (key === K.RIGHT && !atEnd)) return;
       }

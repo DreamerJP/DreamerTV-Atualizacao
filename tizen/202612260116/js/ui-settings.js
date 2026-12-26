@@ -32,8 +32,8 @@ App.settingsView = (function () {
     refreshBtn = ui.button('Atualizar canais, filmes e séries', refresh);
     layoutText = el('p');
     layoutBtn = ui.button('Restaurar ordem padrão', resetLayout);
-    listName = el('input', { class: 'input focusable', placeholder: 'Nome que aparece no menu', autocomplete: 'off', maxlength: '30' });
-    listUrl = el('input', { class: 'input focusable', placeholder: 'Endereço do arquivo', autocomplete: 'off' });
+    listName = el('input', { class: 'input focusable', placeholder: 'Nome que aparece no menu', autocomplete: 'off', maxlength: '30', 'data-typing': 'ok' });
+    listUrl = el('input', { class: 'input focusable', placeholder: 'Endereço do arquivo', autocomplete: 'off', 'data-typing': 'ok' });
     [listName, listUrl].forEach(function (input) {
       input.addEventListener('input', updateListButtons);
       input.addEventListener('keydown', function (e) {
