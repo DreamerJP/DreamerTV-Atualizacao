@@ -8,7 +8,8 @@
 <title>Trailer</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  iframe { display: block; width: 100%; height: 100%; border: 0; }
+  /* YouTube shows its own scrollbar when nested in a second page; the extra width leaves it outside. */
+  iframe { display: block; width: calc(100% + 17px); height: 100%; border: 0; }
 </style>
 </head>
 <body>
@@ -20,7 +21,6 @@
     if (!match) { tellApp(JSON.stringify({ event: 'onError', info: 2 })); return; }
     var player = document.createElement('iframe');
     player.allow = 'autoplay; encrypted-media';
-    player.scrolling = 'no';
     player.src = 'https://www.youtube.com/embed/' + match[1] +
       '?autoplay=1&enablejsapi=1&rel=0&playsinline=1&fs=0&hl=pt&origin=' + encodeURIComponent(location.origin);
     player.onload = function () { player.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), 'https://www.youtube.com'); };
